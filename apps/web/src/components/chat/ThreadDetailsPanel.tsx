@@ -22,6 +22,11 @@ import ProjectScriptsControl, {
 import { T, useGT } from "gt-react";
 import { useState, type ComponentProps } from "react";
 import { ThreadDetailsCard } from "./ThreadDetailsCard";
+import { useRightPanelStore } from "../../rightPanelStore";
+import {
+  SidebarGitGraphSection,
+  useGitGraphRepoStore,
+} from "../sidebar/SidebarGitGraphSection";
 import { OpenInPicker } from "./OpenInPicker";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
@@ -106,6 +111,10 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
     props.activeProjectScripts && visible.scripts ? props.gitCwd : null,
   );
   const activeThreadRef = { environmentId: props.environmentId, threadId: props.threadId };
+  const graphThreadKey = `${props.environmentId}:${props.threadId}`;
+  const selectedRepoOverride = useGitGraphRepoStore(
+    (state) => state.repoByThreadKey[graphThreadKey] ?? null,
+  );
   const project = useProject(scopeProjectRef(props.environmentId, props.projectId));
   const serverConfig = useServerConfigs().get(props.environmentId);
   const tracksFolders = (project?.trackedFolders?.length ?? 0) > 0;
@@ -195,8 +204,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           git:
             offersGit &&
             props.activeProjectName !== undefined &&
-            (folderIsRepo || (!tracksFolders && taskFolder === null)) &&
-            (visible.gitActions || (visible.changes && folderIsRepo)),
+            (folderIsRepo || selectedRepoOverride !== null || (!tracksFolders && taskFolder === null)) &&
+            (visible.gitActions || (visible.changes && (folderIsRepo || selectedRepoOverride !== null))),
           // Also for a project that tracks nothing: a thread can change a submodule.
           repositories: offersGit && density !== "essential" && visible.gitActions,
         };
@@ -274,20 +283,27 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                         composerTarget={props.composerDraftTarget}
                       />
                     ) : null}
-                    {show.git && props.gitCwd ? (
+                    {show.git && (selectedRepoOverride ?? props.gitCwd) ? (
                       <GitActionsControl
                         compact={density !== "full"}
                         showActions={visible.gitActions}
                         showChanges={visible.changes}
-                        gitCwd={props.gitCwd}
+                        gitCwd={selectedRepoOverride ?? props.gitCwd!}
                         name={props.activeProjectName ?? ""}
                         workspaceMutationId={props.workspaceMutationId}
                         activeThreadRef={activeThreadRef}
                         {...(props.draftId ? { draftId: props.draftId } : {})}
-                        {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
+                        onOpenChanges={() => {
+                          useGitGraphRepoStore.getState().setCommitFileDiff(graphThreadKey, null);
+                          if (props.onOpenChanges) {
+                            props.onOpenChanges();
+                          } else {
+                            useRightPanelStore.getState().open(activeThreadRef, "diff");
+                          }
+                        }}
                       />
                     ) : null}
-                    {show.repositories ? (
+                    {show.repositories && !selectedRepoOverride ? (
                       <ThreadRepositorySections
                         environmentId={props.environmentId}
                         threadId={props.threadId}
@@ -332,6 +348,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               {visible.context && props.usage.contextWindow ? (
                 <ThreadDetailsContext usage={props.usage.contextWindow} />
               ) : null}
+
+              <SidebarGitGraphSection threadRef={activeThreadRef} />
 
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}
               <div className="p-2 group-has-[>section>:last-child:not(:empty)]/details-items:hidden">

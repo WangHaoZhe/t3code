@@ -156,6 +156,105 @@ export const VcsListRefsInput = Schema.Struct({
 });
 export type VcsListRefsInput = typeof VcsListRefsInput.Type;
 
+export const VcsHistoryCommitRef = Schema.Struct({
+  id: TrimmedNonEmptyStringSchema,
+  name: TrimmedNonEmptyStringSchema,
+  isRemote: Schema.Boolean,
+  isHead: Schema.Boolean,
+});
+export type VcsHistoryCommitRef = typeof VcsHistoryCommitRef.Type;
+
+export const VcsHistoryCommitFile = Schema.Struct({
+  path: Schema.String,
+  status: Schema.String,
+});
+export type VcsHistoryCommitFile = typeof VcsHistoryCommitFile.Type;
+
+export const VcsHistoryCommit = Schema.Struct({
+  id: TrimmedNonEmptyStringSchema,
+  displayId: TrimmedNonEmptyStringSchema,
+  parentIds: Schema.Array(TrimmedNonEmptyStringSchema),
+  subject: Schema.String,
+  body: Schema.optional(Schema.String),
+  author: Schema.String,
+  relativeDate: Schema.String,
+  filesChanged: NonNegativeInt,
+  insertions: NonNegativeInt,
+  deletions: NonNegativeInt,
+  references: Schema.Array(VcsHistoryCommitRef),
+  files: Schema.optional(Schema.Array(VcsHistoryCommitFile)),
+});
+export type VcsHistoryCommit = typeof VcsHistoryCommit.Type;
+
+export const VcsListHistoryInput = Schema.Struct({
+  cwd: TrimmedNonEmptyStringSchema,
+  limit: Schema.optional(PositiveInt.check(Schema.isLessThanOrEqualTo(200))),
+  skip: Schema.optional(NonNegativeInt),
+  allRefs: Schema.optional(Schema.Boolean),
+  refs: Schema.optional(Schema.Array(TrimmedNonEmptyStringSchema)),
+});
+export type VcsListHistoryInput = typeof VcsListHistoryInput.Type;
+
+export const VcsListHistoryResult = Schema.Struct({
+  isRepo: Schema.Boolean,
+  headRevision: Schema.NullOr(TrimmedNonEmptyStringSchema),
+  headRefName: Schema.NullOr(TrimmedNonEmptyStringSchema),
+  upstreamRefName: Schema.optional(Schema.NullOr(TrimmedNonEmptyStringSchema)),
+  aheadCount: Schema.optional(NonNegativeInt),
+  behindCount: Schema.optional(NonNegativeInt),
+  hasMore: Schema.optional(Schema.Boolean),
+  commits: Schema.Array(VcsHistoryCommit),
+});
+export type VcsListHistoryResult = typeof VcsListHistoryResult.Type;
+
+export const VcsCommitFileDiffInput = Schema.Struct({
+  cwd: TrimmedNonEmptyStringSchema,
+  commitId: TrimmedNonEmptyStringSchema,
+  filePath: Schema.String,
+});
+export type VcsCommitFileDiffInput = typeof VcsCommitFileDiffInput.Type;
+
+export const VcsCommitFileDiffResult = Schema.Struct({
+  diff: Schema.String,
+});
+export type VcsCommitFileDiffResult = typeof VcsCommitFileDiffResult.Type;
+
+export const VcsCommitFilesInput = Schema.Struct({
+  cwd: TrimmedNonEmptyStringSchema,
+  commitId: TrimmedNonEmptyStringSchema,
+});
+export type VcsCommitFilesInput = typeof VcsCommitFilesInput.Type;
+
+export const VcsCommitFilesResult = Schema.Struct({
+  filesChanged: NonNegativeInt,
+  insertions: NonNegativeInt,
+  deletions: NonNegativeInt,
+  files: Schema.Array(VcsHistoryCommitFile),
+});
+export type VcsCommitFilesResult = typeof VcsCommitFilesResult.Type;
+
+export const VcsHistoryActionKind = Schema.Literals([
+  "fetch",
+  "checkout",
+  "cherry-pick",
+  "revert",
+  "create-branch",
+]);
+export type VcsHistoryActionKind = typeof VcsHistoryActionKind.Type;
+
+export const VcsHistoryActionInput = Schema.Struct({
+  cwd: TrimmedNonEmptyStringSchema,
+  action: VcsHistoryActionKind,
+  target: Schema.optional(TrimmedNonEmptyStringSchema),
+  branchName: Schema.optional(TrimmedNonEmptyStringSchema),
+});
+export type VcsHistoryActionInput = typeof VcsHistoryActionInput.Type;
+
+export const VcsHistoryActionResult = Schema.Struct({
+  message: Schema.String,
+});
+export type VcsHistoryActionResult = typeof VcsHistoryActionResult.Type;
+
 export const VcsCreateWorktreeInput = Schema.Struct({
   cwd: TrimmedNonEmptyStringSchema,
   refName: GitRefName,

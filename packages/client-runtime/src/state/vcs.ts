@@ -19,6 +19,7 @@ import { Atom, AtomRegistry } from "effect/reactivity";
 
 import {
   createEnvironmentRpcCommand,
+  createEnvironmentRpcQueryAtomFamily,
   createEnvironmentRpcSubscriptionAtomFamily,
   createEnvironmentSubscriptionAtomFamily,
 } from "./runtime.ts";
@@ -309,6 +310,25 @@ export function createVcsEnvironmentAtoms<R, E>(
 
   return {
     listRefs,
+    listHistory: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:vcs:list-history",
+      tag: WS_METHODS.vcsListHistory,
+    }),
+    commitFileDiff: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:vcs:commit-file-diff",
+      tag: WS_METHODS.vcsCommitFileDiff,
+    }),
+    commitFiles: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:vcs:commit-files",
+      tag: WS_METHODS.vcsCommitFiles,
+    }),
+    historyAction: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:vcs:history-action",
+      tag: WS_METHODS.vcsHistoryAction,
+      scheduler: vcsCommandScheduler,
+      concurrency: vcsCommandConcurrency,
+      onSettled: invalidateRefs,
+    }),
     // An uncached read for decisions that must match the repository now, not
     // the persisted list a picker renders from.
     readRefs: createEnvironmentRpcCommand(runtime, {

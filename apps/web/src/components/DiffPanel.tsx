@@ -39,6 +39,7 @@ import { openDiffFilePrimaryAction } from "../diffFileActions";
 import { toolCallDiff } from "../lib/toolCallDiff";
 import { useCheckpointDiff, useTurnItemDetail } from "~/state/queries";
 import { revisionedQuery } from "~/state/revisionedQuery";
+import { useGitGraphRepoStore } from "./sidebar/SidebarGitGraphSection";
 import { cn } from "~/lib/utils";
 import {
   type DiffPanelSelection,
@@ -275,7 +276,35 @@ export default function DiffPanel({
         }
       : null,
   );
-  const activeCwd = activeThread?.worktreePath ?? activeProject?.workspaceRoot;
+  const graphThreadKey = routeThreadRef
+    ? `${routeThreadRef.environmentId}:${routeThreadRef.threadId}`
+    : activeThread
+      ? `${activeThread.environmentId}:${activeThread.id}`
+      : null;
+  const graphEnvironmentId = routeThreadRef?.environmentId ?? activeThread?.environmentId ?? null;
+  const graphRepoOverride = useGitGraphRepoStore((state) =>
+    graphThreadKey ? (state.repoByThreadKey[graphThreadKey] ?? null) : null,
+  );
+  const selectedCommitFileDiff = useGitGraphRepoStore((state) =>
+    graphThreadKey
+      ? (state.commitFileDiffByThreadKey[graphThreadKey] ?? null)
+      : state.latestCommitFileDiff,
+  );
+  const effectiveCommitEnvId = selectedCommitFileDiff?.environmentId ?? graphEnvironmentId;
+  const commitFileDiffQuery = useEnvironmentQuery(
+    effectiveCommitEnvId && selectedCommitFileDiff
+      ? vcsEnvironment.commitFileDiff({
+          environmentId: effectiveCommitEnvId,
+          input: {
+            cwd: selectedCommitFileDiff.cwd,
+            commitId: selectedCommitFileDiff.commitId,
+            filePath: selectedCommitFileDiff.filePath,
+          },
+        })
+      : null,
+  );
+  const activeCwd =
+    graphRepoOverride ?? activeThread?.worktreePath ?? activeProject?.workspaceRoot;
   const serverConfig = useAtomValue(
     serverEnvironment.configValueAtom(activeThread?.environmentId ?? null),
   );
@@ -1545,7 +1574,56 @@ export default function DiffPanel({
 
   return (
     <DiffPanelShell mode={mode} header={headerRow}>
-      {!activeThread ? (
+      {selectedCommitFileDiff ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-1.5 text-xs">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 rounded bg-accent px-1.5 py-0.5 font-mono text-[11px] text-foreground">
+                {selectedCommitFileDiff.displayId}
+              </span>
+              <span className="truncate font-mono text-muted-foreground">
+                {selectedCommitFileDiff.filePath}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                useGitGraphRepoStore.getState().setCommitFileDiff(graphThreadKey ?? "", null);
+              }}
+              className="shrink-0 cursor-pointer rounded border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <T>Back to working tree</T>
+            </button>
+          </div>
+          <div className="flex-1 overflow-auto p-3 font-mono text-xs leading-relaxed">
+            {commitFileDiffQuery.data == null ? (
+              <div className="text-muted-foreground">
+                <T>Loading commit diff…</T>
+              </div>
+            ) : !commitFileDiffQuery.data.diff ? (
+              <div className="text-muted-foreground">
+                <T>No textual diff available</T>
+              </div>
+            ) : (
+              commitFileDiffQuery.data.diff.split("\n").map((line, i) => {
+                const cls =
+                  line.startsWith("+") && !line.startsWith("+++")
+                    ? "bg-emerald-500/15 text-emerald-300"
+                    : line.startsWith("-") && !line.startsWith("---")
+                      ? "bg-rose-500/15 text-rose-300"
+                      : line.startsWith("@@")
+                        ? "text-sky-400"
+                        : "text-muted-foreground";
+                return (
+                  <div key={i} className={cn("whitespace-pre px-2", cls)}>
+                    {line || " "}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      ) : !activeThread ? (
         <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-muted-foreground/70">
           <T>Select a thread to inspect turn diffs.</T>
         </div>

@@ -160,6 +160,14 @@ import {
   VcsInitInput,
   VcsListRefsInput,
   VcsListRefsResult,
+  VcsListHistoryInput,
+  VcsListHistoryResult,
+  VcsCommitFileDiffInput,
+  VcsCommitFileDiffResult,
+  VcsCommitFilesInput,
+  VcsCommitFilesResult,
+  VcsHistoryActionInput,
+  VcsHistoryActionResult,
   GitManagerServiceError,
   GitPreparePullRequestThreadInput,
   GitPreparePullRequestThreadResult,
@@ -546,6 +554,10 @@ export const WS_METHODS = {
   vcsPull: "vcs.pull",
   vcsRefreshStatus: "vcs.refreshStatus",
   vcsListRefs: "vcs.listRefs",
+  vcsListHistory: "vcs.listHistory",
+  vcsCommitFileDiff: "vcs.commitFileDiff",
+  vcsCommitFiles: "vcs.commitFiles",
+  vcsHistoryAction: "vcs.historyAction",
   vcsCreateWorktree: "vcs.createWorktree",
   vcsRemoveWorktree: "vcs.removeWorktree",
   vcsCreateRef: "vcs.createRef",
@@ -1913,6 +1925,30 @@ const WsVcsListRefsRpc = Rpc.make(WS_METHODS.vcsListRefs, {
   error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
 });
 
+const WsVcsListHistoryRpc = Rpc.make(WS_METHODS.vcsListHistory, {
+  payload: VcsListHistoryInput,
+  success: VcsListHistoryResult,
+  error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
+const WsVcsCommitFileDiffRpc = Rpc.make(WS_METHODS.vcsCommitFileDiff, {
+  payload: VcsCommitFileDiffInput,
+  success: VcsCommitFileDiffResult,
+  error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
+const WsVcsCommitFilesRpc = Rpc.make(WS_METHODS.vcsCommitFiles, {
+  payload: VcsCommitFilesInput,
+  success: VcsCommitFilesResult,
+  error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
+const WsVcsHistoryActionRpc = Rpc.make(WS_METHODS.vcsHistoryAction, {
+  payload: VcsHistoryActionInput,
+  success: VcsHistoryActionResult,
+  error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
 const WsVcsCreateWorktreeRpc = Rpc.make(WS_METHODS.vcsCreateWorktree, {
   // Worktrees use the managed folder; required null path preserves compatibility with older servers.
   payload: Schema.Struct({ ...VcsCreateWorktreeInput.fields, path: Schema.Null }),
@@ -2693,6 +2729,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsGitResolvePullRequestRpc,
   WsGitPreparePullRequestThreadRpc,
   WsVcsListRefsRpc,
+  WsVcsListHistoryRpc,
+  WsVcsCommitFileDiffRpc,
+  WsVcsCommitFilesRpc,
+  WsVcsHistoryActionRpc,
   WsVcsCreateWorktreeRpc,
   WsVcsRemoveWorktreeRpc,
   WsVcsCreateRefRpc,

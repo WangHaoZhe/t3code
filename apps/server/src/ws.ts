@@ -234,6 +234,12 @@ import { readWorkflowScript } from "./orchestration-v2/workflowScriptQuery.ts";
 import * as WorkspacePaths from "./workspace/WorkspacePaths.ts";
 import * as VcsStatusBroadcaster from "./vcs/VcsStatusBroadcaster.ts";
 import * as VcsProvisioningService from "./vcs/VcsProvisioningService.ts";
+import {
+  getVcsCommitFileDiff,
+  getVcsCommitFiles,
+  listVcsHistory,
+  runVcsHistoryAction,
+} from "./git/gitHistory.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import { assertCheckoutIdle } from "./git/sharedCheckoutGuard.ts";
 import { refreshPushedPullRequests } from "./git/refreshPushedPullRequests.ts";
@@ -3386,6 +3392,10 @@ export const layerWsRpc = (
             Effect.tap(() => refreshGitStatus(input.cwd)),
           ),
         [WS_METHODS.vcsListRefs]: (input) => gitWorkflow.listRefs(input),
+        [WS_METHODS.vcsListHistory]: (input) => listVcsHistory(input),
+        [WS_METHODS.vcsCommitFileDiff]: (input) => getVcsCommitFileDiff(input),
+        [WS_METHODS.vcsCommitFiles]: (input) => getVcsCommitFiles(input),
+        [WS_METHODS.vcsHistoryAction]: (input) => runVcsHistoryAction(input),
         [WS_METHODS.vcsCreateWorktree]: (input) =>
           // A project that tracks repositories gets a task folder, as its new worktree threads do.
           taskFolders.createForProjectFolder(input, { projectCommands }).pipe(
